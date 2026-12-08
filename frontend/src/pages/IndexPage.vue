@@ -6,12 +6,31 @@
 
     <q-card class="q-mb-md">
       <q-card-section>
+        <div class="text-h6">Student Profile (ข้อมูลจาก Express API)</div>
+        <div v-if="loading" class="q-mt-md">
+          <q-spinner color="primary" size="2em" />
+          <span class="q-ml-sm">กำลังโหลดข้อมูล...</span>
+        </div>
+        <q-banner v-else-if="error" rounded class="bg-red-1 text-negative q-mt-md">
+          {{ error }}
+          <template #action>
+            <q-btn flat color="negative" label="ลองอีกครั้ง" @click="loadStudent" />
+          </template>
+        </q-banner>
+        <div v-else class="q-mt-md">
+          <div><strong>ชื่อ-นามสกุล:</strong> {{ student.fullName }}</div>
+          <div><strong>รหัสนักศึกษา:</strong> {{ student.studentId }}</div>
+          <q-badge color="positive" class="q-mt-sm">{{ student.source }}</q-badge>
+        </div>
+      </q-card-section>
+    </q-card>
+
+    <q-card class="q-mb-md">
+      <q-card-section>
         <div class="text-h6">Git Workflow (ตัวอย่างขั้นตอนทำงาน)</div>
         <q-list bordered separator class="q-mt-sm">
           <q-item v-for="(step, index) in gitSteps" :key="index">
-            <q-item-section avatar>
-              <q-badge>{{ index + 1 }}</q-badge>
-            </q-item-section>
+            <q-item-section avatar><q-badge>{{ index + 1 }}</q-badge></q-item-section>
             <q-item-section>
               <q-item-label>{{ step.title }}</q-item-label>
               <q-item-label caption>{{ step.detail }}</q-item-label>
@@ -38,21 +57,12 @@
     <q-card>
       <q-card-section>
         <div class="text-h6">Docker Quick Reference (คำสั่งที่ใช้บ่อย)</div>
-
         <q-list bordered separator class="q-mt-sm">
           <q-item v-for="(command, index) in dockerCommands" :key="index">
-            <q-item-section avatar>
-              <q-badge>{{ index + 1 }}</q-badge>
-            </q-item-section>
-
+            <q-item-section avatar><q-badge>{{ index + 1 }}</q-badge></q-item-section>
             <q-item-section>
-              <q-item-label>
-                <code>{{ command.command }}</code>
-              </q-item-label>
-
-              <q-item-label caption>
-                {{ command.detail }}
-              </q-item-label>
+              <q-item-label><code>{{ command.command }}</code></q-item-label>
+              <q-item-label caption>{{ command.detail }}</q-item-label>
             </q-item-section>
           </q-item>
         </q-list>
@@ -62,73 +72,48 @@
 </template>
 
 <script setup>
+import { onMounted, ref } from 'vue'
+
+const loading = ref(true)
+const error = ref('')
+const student = ref({ fullName: '', studentId: '', source: '' })
+
+async function loadStudent () {
+  loading.value = true
+  error.value = ''
+  try {
+    const response = await fetch('/api/student')
+    if (!response.ok) throw new Error('ไม่สามารถโหลดข้อมูลจาก Express API ได้')
+    student.value = await response.json()
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการเชื่อมต่อ API'
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadStudent)
+
 const gitSteps = [
-  {
-    title: 'แก้โค้ด Quasar ใน src/',
-    detail: 'เพิ่มหน้า / component ใหม่ เช่น IndexPage.vue, Layout ต่าง ๆ',
-  },
-  {
-    title: 'ตรวจสอบสถานะไฟล์',
-    detail: 'ใช้คำสั่ง `git status` ดูว่าไฟล์ไหนเปลี่ยนแปลงบ้าง',
-  },
-  {
-    title: 'เพิ่มไฟล์เข้า staging',
-    detail: 'จากรากโปรเจกต์ ใช้ git add frontend/src/pages/IndexPage.vue',
-  },
-  {
-    title: 'สร้าง commit พร้อมข้อความแบบ Conventional Commits',
-    detail: 'เช่น `feat: add Git workflow demo page`',
-  },
-  {
-    title: 'push ขึ้น GitHub',
-    detail: 'ใช้ git push -u origin feature/quasar-demo แล้วเปิด Pull Request',
-  },
+  { title: 'สร้าง Feature Branch', detail: 'แยกงานใหม่จาก main ด้วย git switch -c feature/add-express-backend-integration' },
+  { title: 'แก้ไขและตรวจสอบโค้ด', detail: 'ใช้ git status และ git diff ตรวจสอบการเปลี่ยนแปลงก่อน commit' },
+  { title: 'สร้าง Commit', detail: 'ใช้ Conventional Commits เช่น feat: connect Express student API' },
+  { title: 'Push Branch', detail: 'ใช้ git push -u origin feature/add-express-backend-integration' },
+  { title: 'เปิด Pull Request', detail: 'เปรียบเทียบ feature branch กับ main ให้ผู้ร่วมงานตรวจสอบก่อน merge' },
 ]
 
 const dockerItems = [
-  {
-    title: 'Image',
-    detail:
-      'แพ็กเกจที่มีไฟล์และการตั้งค่าที่ใช้สร้าง container เช่น image ที่รวม Quasar SPA กับ Nginx',
-  },
-  {
-    title: 'Container',
-    detail:
-      'อินสแตนซ์ที่สร้างจาก image เช่น container ที่รัน Nginx เพื่อเสิร์ฟไฟล์ Quasar',
-  },
-  {
-    title: 'Volume',
-    detail:
-      'เก็บข้อมูลให้คงอยู่แยกจากวงจรชีวิตของ container เช่น ไฟล์อัปโหลดของ backend',
-  },
-  {
-    title: 'Network',
-    detail:
-      'ให้บริการใน Docker ติดต่อกันได้ เช่น Nginx ส่งต่อคำขอไปยัง Express',
-  },
+  { title: 'Healthcheck', detail: 'ตรวจสอบว่า Express API และ frontend พร้อมให้บริการจริงก่อนใช้งาน' },
+  { title: 'Network', detail: 'frontend และ backend ติดต่อกันผ่านเครือข่าย app-network โดยใช้ชื่อ service' },
+  { title: 'Volume', detail: 'backend-data เก็บ request log ให้คงอยู่แม้ container ถูกสร้างใหม่' },
+  { title: 'Compose', detail: 'จัดการ frontend และ backend หลายบริการด้วย docker compose up -d --build' },
 ]
 
 const dockerCommands = [
-  {
-    command: 'docker ps',
-    detail: 'ใช้เมื่อต้องการดู container ที่กำลังทำงานอยู่ในขณะนั้น',
-  },
-  {
-    command: 'docker images',
-    detail: 'ใช้เมื่อต้องการดูรายการ Docker image ที่มีอยู่ในเครื่อง',
-  },
-  {
-    command: 'docker build -t my-app .',
-    detail: 'ใช้เมื่อต้องการสร้าง Docker image จาก Dockerfile ของโปรเจกต์',
-  },
-  {
-    command: 'docker compose up -d --build',
-    detail:
-      'ใช้เมื่อต้องการสร้าง image ใหม่และเริ่มต้น container ตามไฟล์ Docker Compose แบบทำงานเบื้องหลัง',
-  },
-  {
-    command: 'docker compose down',
-    detail: 'ใช้เมื่อต้องการหยุดและลบ container, network ที่สร้างโดย Docker Compose',
-  },
+  { command: 'docker compose config', detail: 'ตรวจสอบความถูกต้องของไฟล์ Compose' },
+  { command: 'docker compose up -d --build', detail: 'Build และเริ่มทุกบริการแบบเบื้องหลัง' },
+  { command: 'docker compose ps', detail: 'ตรวจสอบสถานะและ health ของแต่ละ container' },
+  { command: 'docker compose logs -f', detail: 'ติดตาม log ของทุกบริการ' },
+  { command: 'docker compose down', detail: 'หยุดและลบ container กับ network โดยไม่ลบ volume' },
 ]
 </script>
